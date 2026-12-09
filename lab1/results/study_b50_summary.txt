@@ -1,0 +1,10 @@
+total 42924
+N0 30629
+N2 7344
+kmax 2352.0
+argmax [{'a': 10, 'b': 49, 'c': 0, 'N': 0, 'kappa': 2352.0, 'arg': 'b+1', 'n_pert': 6, 'ch_a': False, 'ch_b': True, 'ch_c': True}, {'a': 15, 'b': 49, 'c': 25, 'N': 0, 'kappa': 2352.0, 'arg': 'b+1', 'n_pert': 6, 'ch_a': True, 'ch_b': True, 'ch_c': False}, {'a': 20, 'b': 49, 'c': 0, 'N': 0, 'kappa': 2352.0, 'arg': 'b+1', 'n_pert': 6, 'ch_a': True, 'ch_b': True, 'ch_c': True}, {'a': 30, 'b': 49, 'c': 0, 'N': 0, 'kappa': 2352.0, 'arg': 'b+1', 'n_pert': 6, 'ch_a': False, 'ch_b': True, 'ch_c': True}, {'a': 35, 'b': 49, 'c': 25, 'N': 0, 'kappa': 2352.0, 'arg': 'b+1', 'n_pert': 6, 'ch_a': False, 'ch_b': True, 'ch_c': False}]
+n_argmax 6
+stable_count 8054
+stable_examples [{'a': 1, 'b': 4, 'c': 3, 'N': 0, 'kappa': 0.0, 'arg': nan, 'n_pert': 6, 'ch_a': False, 'ch_b': False, 'ch_c': False}, {'a': 0, 'b': 5, 'c': 3, 'N': 0, 'kappa': 0.0, 'arg': nan, 'n_pert': 6, 'ch_a': False, 'ch_b': False, 'ch_c': False}, {'a': 0, 'b': 6, 'c': 3, 'N': 0, 'kappa': 0.0, 'arg': nan, 'n_pert': 6, 'ch_a': False, 'ch_b': False, 'ch_c': False}, {'a': 0, 'b': 6, 'c': 4, 'N': 0, 'kappa': 0.0, 'arg': nan, 'n_pert': 6, 'ch_a': False, 'ch_b': False, 'ch_c': False}, {'a': 1, 'b': 6, 'c': 3, 'N': 0, 'kappa': 0.0, 'arg': nan, 'n_pert': 6, 'ch_a': False, 'ch_b': False, 'ch_c': False}]
+maxN 50 at {'a': 1, 'b': 50, 'c': 1, 'N': 50, 'kappa': 1.0, 'arg': 'c-1', 'n_pert': 6, 'ch_a': True, 'ch_b': True, 'ch_c': True, 'any': True}
+frac_any 0.8123660423073339

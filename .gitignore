@@ -1,0 +1,17 @@
+__pycache__/
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.xdv
+*.synctex.gz
+
+# виртуальное окружение и настройки PyCharm
+.venv/
+venv/
+.idea/
+
+# архивы для Overleaf
+*_overleaf.zip

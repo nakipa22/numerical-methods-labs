@@ -1,0 +1,4 @@
+slopes {'naive': (np.float64(2.0079847416981567), np.float64(1.9814006562200703)), 'fastpow': (np.float64(1.2151433715696056), np.float64(1.1376676721765746)), 'iter': (np.float64(1.0274655373360586), np.float64(0.9696680732459318))}
+ratio_naive_iter_1e4 4678.7
+extrapolation_naive_1e5_c2 82.1
+extrapolation_naive_1e5_fit 78.3

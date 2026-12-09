@@ -1,0 +1,378 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+\setmainfont{Liberation Serif}
+\setsansfont{Liberation Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue}
+\captionsetup{font=small,labelsep=period}
+\setlength{\parskip}{0.3em}
+\setlength{\emergencystretch}{3em}
+\sloppy
+\graphicspath{{../figures/}{figures/}}
+
+\newcommand{\repourl}{https://github.com/nakipa22/numerical-methods-labs/tree/main/lab1}
+\newcommand{\cnt}[1]{\texttt{#1}}
+\makeatletter
+\newcommand{\tabin}[1]{\@@input tables/#1.tex }
+\makeatother
+% Числа из замеров времени: генерируются report_numbers.py (запускается из experiments.py)
+\input{tables/numbers.tex}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+Министерство науки и высшего образования Российской Федерации\\
+Федеральное государственное автономное образовательное учреждение высшего образования\\
+«Национальный исследовательский университет ИТМО»\\[1em]
+Факультет технологий искусственного интеллекта
+\vspace{4cm}
+
+Дисциплина: «Численные методы»\\[1.5em]
+{\Large ЛАБОРАТОРНАЯ РАБОТА № 1}\\[0.8em]
+{\large «Число обусловленности и чувствительность на дискретной модели»}
+\vfill
+\begin{flushright}
+Выполнила:\\
+Кириллова Анастасия Павловна, студентка группы J3123\\[1em]
+Преподаватель:\\
+Гилев Павел Андреевич
+\end{flushright}
+\vspace{2cm}
+Санкт-Петербург\\
+2026 г.
+\end{titlepage}
+
+\section{Цель работы}
+
+Разобраться с чувствительностью и числом обусловленности на простой дискретной модели, сравнить три способа
+посчитать число решений и понять, какой когда лучше.
+
+Модель: $p=(a,b,c)$, $b\ge2$, $a,c\in\{0,\dots,b-1\}$, $0^0=1$,
+$N(a,b,c)=\#\{y\in\{0,\dots,b-1\}: a^y\equiv c \pmod b\}$.
+Код: \url{\repourl}. Все таблицы и графики получены запуском \texttt{experiments.py}, случайные точки~--- с зерном 2026.
+
+\section{Реализации и проверка}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{code_full_1.png}\\[2pt]
+\includegraphics[width=0.48\textwidth]{code_full_2.png}
+\caption{Три реализации (файл \texttt{counting.py})}
+\end{figure}
+
+В наивной реализации $a^y \bmod b$ каждый раз считается заново за $y$ умножений, в \cnt{count\_fastpow} используется
+\texttt{pow(a, y, b)}, в \cnt{count\_iter} следующий остаток получается из предыдущего. При $y=0$ везде получается 1,
+так что $0^0=1$ выполняется.
+
+\begin{table}[H]
+\centering
+\caption{Проверочная таблица}
+\begin{tabular}{ccccccccl}
+\toprule
+$a$ & $b$ & $c$ & $N$ в методичке & \cnt{naive} & \cnt{fastpow} & \cnt{iter} & решения $y$ \\
+\midrule
+\tabin{check_table}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Все три функции дают одинаковый ответ. Объяснение каждой строки:
+\begin{itemize}
+\item $2^y \bmod 7$ при $y=0,\dots,6$: $1,2,4,1,2,4,1$. Четвёрка встречается 2 раза, тройки нет, поэтому $N(2,7,4)=2$, $N(2,7,3)=0$.
+\item $3^y \bmod 11$: $1,3,9,5,4,1,3,9,5,4,1$. Единица 3 раза, $N=3$ (в методичке ошибка, там 1).
+\item $0^y$: при $y=0$ это 1, при остальных 0. Поэтому $N(0,7,0)=6$ (в методичке ошибка, там 1) и $N(0,7,1)=1$.
+\end{itemize}
+
+\section{Анализ сложности}
+
+\textbf{Наивная.} Для каждого $y$ делается $y$ умножений, всего $0+1+\dots+(b-1)=\frac{b(b-1)}{2}$, то есть $O(b^2)$.
+На разреженном наборе $k$ чисел, каждое меньше $b$, поэтому $O(kb)$.
+
+\textbf{Быстрая.} Двоичное возведение в степень делает примерно $\log_2 y$ умножений, поэтому $O(b\log b)$ на полном диапазоне
+и $O(k\log b)$ на разреженном.
+
+\textbf{Итеративная.} Одно умножение на каждое $y$, $O(b)$. На разреженном наборе числа идут не подряд, поэтому
+всё равно приходится проходить все $y$ от 0 до $b-1$, тоже $O(b)$.
+
+\begin{table}[H]
+\centering
+\caption{Асимптотика числа модульных умножений}
+\begin{tabular}{lcc}
+\toprule
+Реализация & Полный диапазон & Разреженный $Y(b)$, $|Y|=k$ \\
+\midrule
+\cnt{count\_naive} & $O(b^2)$ & $O(k\cdot b)$ \\
+\cnt{count\_fastpow} & $O(b\log b)$ & $O(k\log b)$ \\
+\cnt{count\_iter} & $O(b)$ & $O(b)$ (сканирование всего диапазона) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Точное число умножений ($k=500$; для fastpow~--- в своей реализации двоичного возведения)}
+\begin{tabular}{r|rrr|rrr}
+\toprule
+ & \multicolumn{3}{c|}{полный диапазон} & \multicolumn{3}{c}{разреженный $Y(b)$} \\
+$b$ & naive & fastpow & iter & naive & fastpow & iter \\
+\midrule
+\tabin{mult_counts}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Для naive на полном диапазоне $b(b-1)/2$ совпадает с таблицей точно, на разреженном получается примерно половина от $kb$.
+При $b=10^4$ на полном диапазоне меньше всего умножений у iter (10\,000), а на разреженном~--- у fastpow (9\,382).
+Вывод: на полном диапазоне лучше итеративная реализация, а на разреженном она проигрывает, когда $b$ намного больше $k\log b$.
+
+\section{Замеры времени}
+
+$a=2$, $c=1$, время~--- минимум по нескольким запускам (\texttt{time.perf\_counter}): сначала один пробный запуск, потом
+повторы, пока суммарно не наберётся 0.2~с (но не меньше трёх). Иначе замеры в доли миллисекунды сильно зависят от случайных задержек.
+
+\begin{table}[H]
+\centering
+\caption{Время работы, с}
+\label{tab:time}
+\begin{tabular}{rcccr}
+\toprule
+$b$ & \cnt{count\_naive} & \cnt{count\_fastpow} & \cnt{count\_iter} & naive / iter \\
+\midrule
+\tabin{timing_full}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{scr_timing_loglog.png}
+\caption{Время от $b$ в логарифмических осях. Пунктир~--- опорные прямые с наклоном 2 и 1. В легенде~--- наклон, посчитанный по точкам $b\ge1000$}
+\label{fig:loglog}
+\end{figure}
+
+Если время $t\sim b^2$, то в логарифмических осях это прямая с наклоном 2, если $t\sim b$~--- с наклоном 1.
+Наклон я посчитала через \texttt{numpy.polyfit} по логарифмам. По всем точкам получилось $\slopeNaiveAll$, $\slopeFastAll$, $\slopeIterAll$,
+а по точкам $b\ge1000$~--- $\slopeNaiveBig$, $\slopeFastBig$, $\slopeIterBig$. В обоих случаях наклоны близки к 2 и 1,
+а небольшая разница получается из-за того, что время немного меняется от запуска к запуску. На логарифмическом графике
+такие отклонения плохо видны, поэтому я ещё построила $t/b^2$, $t/(b\log_2b)$ и $t/b$: если оценка верная,
+эти отношения должны быть примерно постоянными, и при $b\ge1000$ так и есть (рис.~\ref{fig:norm}). \fastSlopeText
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{scr_timing_normalized.png}
+\caption{Время, делённое на ожидаемую асимптотику (нс)}
+\label{fig:norm}
+\end{figure}
+
+При $b=10^4$ naive медленнее iter примерно в \ratioNaiveIter{} раз. Для naive при $b=10^5$ ($b$ больше в 10 раз) время вырастет в
+$10^2=100$ раз: $t\approx\tNaiveTenFour\cdot100\approx\tNaiveExtr$ с. Замер не делался, потому что это около \tNaiveExtrMin{} на один запуск, а вместе с пробным
+запуском и повторами~--- несколько минут, при этом результат и так понятен по наклону 2.
+
+\texttt{pow(a, y, b)} написан на C, поэтому он намного быстрее цикла на Python, но всё равно работает не мгновенно, а за
+$O(\log y)$. Асимптотика определяет наклон графика, а скорость языка~--- только то, насколько график выше или ниже.
+
+\section{Чувствительность и число обусловленности}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{code_kappa.png}
+\caption{Возмущения, $S$ и $\kappa_{\text{lab}}$}
+\end{figure}
+
+\[
+S(p,p'-p)=\frac{|N(p')-N(p)|/\max(N(p),1)}{\max_i |\Delta p_i|/\max(|p_i|,1)},\qquad \kappa_{\text{lab}}(p)=\max_{p'\in U(p)}S .
+\]
+Если $N(p)=0$, то без регуляризации пришлось бы делить на ноль, и чувствительность была бы бесконечной при любом изменении $N$.
+Тогда все такие точки были бы «одинаково плохими». С $\max(N,1)$ при $N=0$ просто делим на 1.
+
+\subsection{Задания 1--2}
+
+$c$ перебиралось от 0 до $b-1$: по условию $c\in\{0,\dots,b-1\}$, а любое другое целое $c$ сравнимо по модулю $b$ с одним из них.
+Всего $3\cdot(7+11+13+17)=144$ точки. Полная таблица лежит в репозитории (\texttt{results/tables\_b7\_17.csv}), ниже~--- строки
+с самыми большими скачками для каждого возмущения.
+
+\begin{table}[H]
+\centering
+\caption{Ключевые строки: для каждого возмущения 3 строки с наибольшим $|\Delta N|$. $N(c+1)=N(a,b,(c+1)\bmod b)$,
+$N(a\pm1)=N((a\pm1)\bmod b,b,c)$, $N(b\pm1)=N(a\bmod(b\pm1),b\pm1,c\bmod(b\pm1))$. Жирным~--- значения, отличные от $N$}
+\small
+\begin{tabular}{rrr|r|rrrrr}
+\toprule
+$a$ & $b$ & $c$ & $N$ & $N(c+1)$ & $N(a-1)$ & $N(a+1)$ & $N(b-1)$ & $N(b+1)$ \\
+\midrule
+\tabin{key_table}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Скачки при изменении $c$ на 1: $(3,13,0)\to(3,13,1)$: $0\to5$; $(3,13,2)\to(3,13,3)$: $0\to4$; $(2,7,0)\to(2,7,1)$: $0\to3$.
+Например, $3^3=27=2\cdot13+1$, поэтому степени тройки по модулю 13 повторяются через 3 шага ($1,3,9,1,3,9,\dots$), и единица
+встречается 5 раз, а нуля нет совсем. $N$ зависит не от величины $c$, а от того, есть ли $c$ среди степеней $a$.
+
+\begin{table}[H]
+\centering
+\caption{Сводка по всем 144 точкам}
+\label{tab:pertstats}
+\begin{tabular}{lccccc}
+\toprule
+Возмущение & доля с $\Delta N\ne0$ & среднее $|\Delta N|$ & max $|\Delta N|$ & среднее $S$ & max $S$ \\
+\midrule
+\tabin{pert_stats}
+\bottomrule
+\end{tabular}
+\end{table}
+
+По $|\Delta N|$ возмущения $a$ и $b$ похожи, но средняя чувствительность $S$ у $b\pm1$ в 4--5 раз больше. Причины:
+$b$ стоит и в модуле (меняются все остатки), и в диапазоне перебора $y$; кроме того, изменение $b$ на 1~--- это маленькое
+относительное изменение ($1/b$), а делим мы как раз на него.
+
+\subsection{Задание 3}
+
+\begin{table}[H]
+\centering
+\caption{$\kappa_{\text{lab}}$ в 10 случайных точках ($5\le b\le50$)}
+\begin{tabular}{rrrrrc}
+\toprule
+$a$ & $b$ & $c$ & $N$ & $\kappa_{\text{lab}}$ & на каком возмущении \\
+\midrule
+\tabin{kappa10}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Максимум у $(31,40,37)$: $\kappa=160$. Возмущения $a$ и $c$ не меняют $N$, а при $b\to41$ появляется 4 решения, $S=4/(1/40)=160$.
+Точка с $N>0$: $(39,43,35)$, $N=3$, $\kappa=43$ (при $b\to42$ $N$ падает до 0, $S=(3/3)/(1/43)=43$).
+Точка с $N=0$: $(5,12,8)$, $\kappa=36$ (при $b\to13$ $N=3$, $S=3/(1/12)$). Значения одного порядка. При $N>0$ изменение делится на $N$, а при $N=0$~--- на 1, поэтому если решения появляются из нуля,
+$S$ сразу большое. 8 точек из 10 имеют $N=0$, и максимум тоже у такой точки.
+
+\subsection{Задание 4}
+
+\begin{table}[H]
+\centering
+\caption{Точки с $N(p)=0$, $N(p')>0$}
+\small
+\begin{tabular}{cccccccc}
+\toprule
+$p$ & возм. & $p'$ & $N(p)$ & $N(p')$ & строгая $S$ & знаменатель & регуляриз. $S$ \\
+\midrule
+\tabin{zero_points}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Проверка: $0^y$ равно только 0 или 1, поэтому $c=2$ не получается, а $c=1$ получается один раз; $4^y\bmod5=1,4,1,4,1$, $N(4,5,4)=2$;
+$2^y$ на 5 никогда не делится, а на 4 делится при $y=2,3$. Строгая $S$ равна бесконечности, так как делим на $N(p)=0$.
+Регуляризованная даёт $2$, $0.5$ и $10$.
+
+\subsection{Задание 5: $b\le50$}
+
+Все точки $2\le b\le50$, $0\le a,c<b$: 42\,924 точки.
+\begin{itemize}
+\item $N=0$: 30\,629 точек (71.4\%); $N\ge2$: 7\,344 (17.1\%);
+\item максимум $\kappa_{\text{lab}}=2352$ в 6 точках с $b=49$, например $(10,49,0)$: при $b\to50$ $10^y\equiv0\pmod{50}$ для всех
+$y\ge2$, $N$: $0\to48$, $S=48\cdot49$;
+\item $N$ не меняется ни при одном из шести возмущений в 8\,054 точках, почти все с $N=0$, например $(0,5,3)$;
+с $N>0$ одна: $(6,17,6)$.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{scr_hist_N.png}
+\includegraphics[width=0.49\textwidth]{scr_frac_changed.png}
+\caption{Слева: распределение $N$ при $b\le50$ (ось $y$ логарифмическая). Справа: доля точек с $\Delta N\ne0$ от $b$}
+\end{figure}
+
+Чаще всего решений нет, большие $N$ редки (до $N=50$ у $(1,50,1)$). Хотя бы одно возмущение меняет $N$ у 81\% точек. Доля
+скачет от $b$ к $b$, при простых $b$ она выше (в среднем 0.92 против 0.80 для составных).
+
+\section{Разреженная модель}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{code_sparse.png}
+\caption{Реализации разреженной модели}
+\end{figure}
+
+$k=500$, $Y(b)=\{\lfloor i(b-1)/(k-1)\rfloor\}$. При $b<500$ значения повторяются, поэтому $Y(b)$ берётся как множество.
+Совпадение проверено для 10 значений $b$ от 2 до $10^5$ и трёх пар $(a,c)$~--- все 30 ответов совпали
+(в таблице пара $a=2$, $c=1$, остальное в \texttt{results/sparse\_check.csv}).
+
+\begin{table}[H]
+\centering
+\caption{Проверка совпадения, $a=2$, $c=1$}
+\small
+\begin{tabular}{rrrrrrr}
+\toprule
+$b$ & $|Y(b)|$ & $a$ & $c$ & \cnt{sp\_naive} & \cnt{sp\_fastpow} & \cnt{sp\_iter} \\
+\midrule
+\tabin{sparse_check}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Перед каждым замером я оценивала время по предыдущему: время растёт во столько же раз, во сколько растёт число умножений.
+Если оценка больше 60 с, замер не делался.
+
+\begin{table}[H]
+\centering
+\caption{Время (с) для разреженной модели, $a=2$, $c=1$}
+\begin{tabular}{lccc}
+\toprule
+$b$ & \cnt{count\_sp\_naive} & \cnt{count\_sp\_fastpow} & \cnt{count\_sp\_iter} \\
+\midrule
+\tabin{sparse_timing}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\spNaiveText{} \spIterText{} fastpow делает около $2k\log_2 b$ умножений и даже при $10^{15}$ работает \spFastFifteenMs{} мс.
+
+\begin{table}[H]
+\centering
+\caption{$\kappa_{\text{lab}}$ для разреженной модели}
+\small
+\begin{tabular}{lrrrrc}
+\toprule
+$b$ & $a$ & $c$ & $N_{sp}$ & $\kappa_{\text{lab}}$ & на каком возмущении \\
+\midrule
+\tabin{sparse_kappa}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Если $N_{sp}$ меняется при $b\pm1$, то $\kappa$ получается порядка $b$, потому что делим на $1/b$. Поэтому при $b=10^{12}$
+оценки доходят до $10^{12}$. Если максимум даёт возмущение $a$ или $c$, $\kappa$ от $b$ не зависит: например, $998$ для $(2,b,1)$
+(при $a=1$ подходят все 500 значений). Точка $(7,b,49)$ при разных $b$ ведёт себя по-разному. Вывод: чем больше $b$, тем
+опаснее возмущение $b$, если оно вообще меняет $N_{sp}$.
+
+\textbf{Почему $N_{sp}(a,10^{12},1)=1$.} В $Y(b)$ всегда есть $y=0$, а $a^0=1$, поэтому одно решение есть всегда.
+Остальные $y$ в $Y(b)$~--- огромные числа, и чтобы $a^y$ дало остаток ровно 1 при делении на $10^{12}$, нужно очень редкое совпадение.
+Например, если $a$ чётное, то $a^y$ чётное и остаток 1 вообще невозможен. Я проверила 1000 случайных $a$~--- у всех \tabin{sparse_c1_random}\unskip\ $N_{sp}=1$.
+Но для совсем любого $a$ это неверно: при $a=1$ все степени равны 1, $N_{sp}=500$; при $a=b-1$ степени чередуются $1,b-1,1,\dots$,
+и единица получается при всех чётных $y$, $N_{sp}=265$.
+
+\section{Выводы}
+
+\begin{enumerate}
+\item Три реализации дают одинаковый ответ; в проверочной таблице неверны $N(3,11,1)$ (должно быть 3) и $N(0,7,0)$ (должно быть 6).
+\item На полном диапазоне naive~--- $O(b^2)$, fastpow~--- $O(b\log b)$, iter~--- $O(b)$. Наклоны по замерам \slopeNaiveBig, \slopeFastBig, \slopeIterBig.
+При $b=10^4$ naive медленнее iter в \ratioNaiveIter{} раз. На лог-лог графике небольшие отклонения плохо видны, поэтому наклон полезно дополнительно проверять отношением $t/b^2$ или $t/b$.
+\item На разреженном наборе лучше fastpow, iter проигрывает из-за прохода по всему диапазону. Выбор реализации зависит от того,
+сколько $y$ нужно проверить.
+\item $N$ меняется скачками, модель плохо обусловлена. Самое опасное возмущение~--- $b$: он и модуль, и диапазон, и его
+относительное изменение мало. Максимум $\kappa_{\text{lab}}$ при $b\le50$ равен 2352, для разреженной модели при $b=10^{12}$~--- до $10^{12}$.
+\item В точках с $N=0$ (их 71\%) строгая чувствительность бесконечна, регуляризация $\max(|x|,1)$ делает её конечной.
+\end{enumerate}
+
+\end{document}
