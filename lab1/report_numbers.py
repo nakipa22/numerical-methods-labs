@@ -1,14 +1,3 @@
-"""Числа из замеров времени для текста отчёта.
-
-Читает results/timing_full.csv и results/sparse_timing.csv и пишет
-report/tables/numbers.tex с командами \\slopeNaiveBig, \\ratioNaiveIter и т.п.,
-которые report.tex подставляет в текст. Запускается в конце experiments.py,
-можно и отдельно: python report_numbers.py
-
-Если структура замеров у вас получилась другой (например, какой-то замер
-выполнился или, наоборот, был пропущен), скрипт напечатает предупреждение:
-тогда соответствующую фразу в report.tex нужно переписать вручную.
-"""
 import math
 import os
 
@@ -21,7 +10,6 @@ TAB = os.path.join(ROOT, "report", "tables")
 
 
 def round_sig(x, sig=2):
-    """4601.6 -> 4600, 12345 -> 12000."""
     if x == 0:
         return 0
     d = sig - int(math.floor(math.log10(abs(x)))) - 1
@@ -40,7 +28,6 @@ def minutes_phrase(seconds):
 
 
 def human(sec):
-    """Длительность словами для текста: 40 с, 66 мин, 1.1 ч, 46 сут, 130 лет."""
     if sec < 120:
         return f"{sec:.0f}~с"
     if sec < 2 * 3600:
@@ -86,7 +73,6 @@ def main():
     naive_pred_1e9 = get(10**9, "naive_pred")
     iter_pred_1e12 = get(10**12, "iter_pred")
 
-    # naive на разреженной модели: при 10^7 либо только оценка, либо реальный замер
     if naive_t_1e7 is None:
         sp_naive_text = (f"naive делает около $250b$ умножений, уже при $10^7$ оценка "
                          f"{human(naive_pred_1e7)}, поэтому замер не делался.")
@@ -94,7 +80,6 @@ def main():
         sp_naive_text = (f"naive делает около $250b$ умножений: при $10^7$ оценка была {human(naive_pred_1e7)}, "
                          f"замер выполнен ({human(naive_t_1e7)}), а при $10^9$ оценка уже {human(naive_pred_1e9)}.")
 
-    # iter на разреженной модели: при 10^9 либо замер, либо только оценка
     if iter_t_1e9 is not None:
         sp_iter_text = (f"iter делает $b$ умножений, при $10^9$ оценка была {human(iter_pred_1e9)}, "
                         f"замер выполнен ({human(iter_t_1e9)}), а при $10^{{12}}$ оценка уже {human(iter_pred_1e12)}.")
@@ -102,7 +87,6 @@ def main():
         sp_iter_text = (f"iter делает $b$ умножений, уже при $10^9$ оценка {human(iter_pred_1e9)}, "
                         f"поэтому замер не делался.")
 
-    # наклоны: проверка, что они похожи на теорию
     sn, sf, si = slopes["naive"][1], slopes["fastpow"][1], slopes["iter"][1]
     if not 1.8 <= sn <= 2.2:
         warnings.append(f"наклон naive = {sn:.2f}, ожидалось около 2. Замеры, похоже, неустойчивы — перезапустите experiments.py.")
@@ -140,8 +124,7 @@ def main():
     }
 
     os.makedirs(TAB, exist_ok=True)
-    lines = ["% Сгенерировано report_numbers.py из results/*.csv — не править вручную."]
-    lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in macros.items()]
+    lines = [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in macros.items()]
     with open(os.path.join(TAB, "numbers.tex"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
 

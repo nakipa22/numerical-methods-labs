@@ -43,12 +43,6 @@ def fmt_t(t):
 
 
 def measure(fn, args, repeats=3, warmup=False, min_total=0.0):
-    """Минимум времени по запускам.
-
-    warmup=True: один пробный запуск до замера (процессор успевает выйти на рабочую частоту).
-    min_total: повторять, пока суммарное время не наберёт min_total секунд (но не меньше repeats раз),
-    чтобы короткие замеры (доли миллисекунды) не зависели от случайных задержек.
-    """
     res = fn(*args) if warmup else None
     best = math.inf
     total = 0.0
@@ -532,7 +526,6 @@ if __name__ == "__main__":
     sparse_c1()
     sparse_timing()
 
-    # числа из замеров времени для текста отчёта -> report/tables/numbers.tex
     import report_numbers
     report_numbers.main()
     plt.show()
