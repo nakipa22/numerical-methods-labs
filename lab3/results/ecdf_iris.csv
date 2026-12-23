@@ -1,0 +1,4 @@
+species,count_le_4,n,fraction
+setosa,50,50,1.0
+versicolor,16,50,0.32
+virginica,0,50,0.0
